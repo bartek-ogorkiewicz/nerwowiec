@@ -15,6 +15,7 @@ public class Game {
     final CountDownLatch start = new CountDownLatch(1);
     final CountDownLatch done;
     final long startNanos;
+    volatile boolean over = false;
 
     Game(int numPlayers, List<Iterator<Integer>> stacks) {
         reserveStacks = stacks;

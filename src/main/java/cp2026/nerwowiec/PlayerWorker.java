@@ -21,6 +21,7 @@ public class PlayerWorker implements Runnable {
         try {
             game.start.await();
             while (!game.over && !Thread.currentThread().isInterrupted()) {
+                // Bot gets copies; it may mutate them, the engine re-reads the real state anyway.
                 int n = game.topCards.length();
                 int[] topCopy = new int[n];
                 for (int s = 0; s < n; s++) {
@@ -35,7 +36,7 @@ public class PlayerWorker implements Runnable {
 
                 Player.Move move = player.chooseMove(handCopy, topCopy);
                 switch (move) {
-                    case null -> { }
+                    case null -> { }    // a cheating bot may return null
                     case Player.Move.PlayCard play -> tryPlay(play);
                     case Player.Move.Wait ignored -> { }
                 }
@@ -59,6 +60,8 @@ public class PlayerWorker implements Runnable {
         int card = hand.get(play.cardIndex());
         final long moveTime;
 
+        // Check top + place must be atomic per stack (else a check-then-act race).
+        // Timestamp taken under the lock so times match the real order on this stack.
         game.locks[s].lock();
         try {
             int top = game.topCards.get(s);
